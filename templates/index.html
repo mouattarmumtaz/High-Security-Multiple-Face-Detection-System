@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parallel Face Detection System</title>
+    <!-- 
+    FILE: templates/index.html
+    PURPOSE: Frontend UI for the user to upload video and see results.
+    WHAT WE USE: HTML5, CSS (via static/style.css)
+    -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Distributed Face AI</h1>
+            <p>Accelerating video processing using MS-MPI architecture.</p>
+        </header>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul style="color: #fca5a5; list-style: none; padding: 0; text-align: center; margin-bottom: 1rem;">
+                {% for message in messages %}
+                    <li><i class="fas fa-exclamation-circle"></i> {{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+        {% if not success %}
+        <div class="upload-card" id="uploadCard">
+            <form action="{{ url_for('upload_file') }}" method="POST" enctype="multipart/form-data" id="uploadForm">
+                <div class="file-input-wrapper">
+                    <input type="file" name="video" id="video" accept="video/mp4,video/x-m4v,video/*" required>
+                    <label for="video" class="file-label">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span id="file-name">Drag & Drop or Click to Select Video</span>
+                    </label>
+                </div>
+                <button type="submit" id="submitBtn" class="btn"><i class="fas fa-microchip"></i> Process via MPI</button>
+            </form>
+            <div id="loading" class="hidden">
+                <div class="spinner"></div>
+                <p style="font-weight: 600; color: #fff;">Distributing Frames across Cores...</p>
+                <p style="font-size: 0.9rem;">MPI Master node is scattering data to Workers. Please wait.</p>
+            </div>
+        </div>
+        {% else %}
+        <div class="result-card">
+            <h2 style="font-size: 2rem; margin-top: 0; margin-bottom: 1.5rem;"><i class="fas fa-check-circle" style="color: var(--success);"></i> Processing Complete</h2>
+            
+            <div class="stats">
+                <div>
+                    <strong>Sequential Time</strong>
+                    <p style="color: #ef4444;">{{ sequential_time }}s</p>
+                </div>
+                <div>
+                    <strong>Parallel Time</strong>
+                    <p style="color: #10b981;">{{ processing_time }}s</p>
+                </div>
+                <div>
+                    <strong>MPI Workers</strong>
+                    <p>4 Nodes</p>
+                </div>
+            </div>
+            
+            <a href="{{ url_for('download_file', filename=output_filename) }}" class="btn download-btn"><i class="fas fa-download"></i> Download Video</a>
+            <br>
+            <a href="{{ url_for('index') }}" class="link-btn"><i class="fas fa-redo"></i> Process Another File</a>
+
+            <div class="logs-section">
+                <h3>MPI Worker Activity Log</h3>
+                <pre class="logs">
+{% for log in logs %}
+{{ log }}
+{% endfor %}
+                </pre>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('video');
+        const fileNameDisplay = document.getElementById('file-name');
+        const uploadForm = document.getElementById('uploadForm');
+        const loadingDiv = document.getElementById('loading');
+        const submitBtn = document.getElementById('submitBtn');
+
+        if(fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    fileNameDisplay.textContent = 'Selected: ' + e.target.files[0].name;
+                    fileNameDisplay.style.color = '#10b981';
+                    fileNameDisplay.style.fontWeight = '600';
+                }
+            });
+        }
+
+        if(uploadForm) {
+            uploadForm.addEventListener('submit', function() {
+                submitBtn.classList.add('hidden');
+                document.querySelector('.file-input-wrapper').classList.add('hidden');
+                loadingDiv.classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>
